@@ -3,8 +3,8 @@
 An action for Fail2ban that bans with nftables and has a limit on everything it keeps.
 
 - An IPv4 address is banned alone.
-- An IPv6 address is banned alone too, until its /64 has had `threshold` addresses banned: then the whole /64
-  is banned as one entry. An attacker who takes a new address of the same network for each try does not fill the sets.
+- An IPv6 address is banned alone too, until more than `threshold` addresses of its /64 are banned: then the
+  whole /64 is banned as one entry. An attacker who takes a new address of the same network for each try does not fill the sets.
 - The sets and the state have a maximum size (`max_exact`, `max_prefix`, `max_state`): when one is full, a new ban
   is left out and said so on the error output, and the machine keeps its memory.
 
