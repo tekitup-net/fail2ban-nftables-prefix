@@ -173,8 +173,16 @@ def stop(_args):
             pass
 
 
+def address_of(text):
+    address = ipaddress.ip_address(text)
+    # A zone ("fe80::1%eth0") is free text, and it would reach the command line of nft.
+    if getattr(address, "scope_id", None):
+        raise SystemExit("fail2ban-nft-prefix: an address with a zone is not handled: %r" % text)
+    return address
+
+
 def ban(args):
-    address = ipaddress.ip_address(args.ip)
+    address = address_of(args.ip)
     address_text = str(address)
     family = address.version
     prefix = (
@@ -259,7 +267,7 @@ def ban(args):
 
 
 def unban(args):
-    address = ipaddress.ip_address(args.ip)
+    address = address_of(args.ip)
     address_text = str(address)
     connection = connect(args)
     try:
@@ -290,7 +298,9 @@ def unban(args):
 
         if not aggregated:
             delete_element("ipv6_exact", address_text)
-        elif count <= args.threshold:
+        # Half of the threshold, not the threshold: or each ban that ends and each new one, in turn, move
+        # every address of the prefix from one set to the other, hundreds of nft commands for one connection.
+        elif count <= args.threshold // 2:
             restored = []
             for (member,) in connection.execute(
                 "SELECT ip FROM bans WHERE prefix = ?", (prefix,)
